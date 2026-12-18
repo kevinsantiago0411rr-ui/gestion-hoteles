@@ -1,78 +1,66 @@
-<!doctype html>
-<html lang="es">
-<head>
-  <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>HotelSuite PMS</title>
-  <style>
-    :root{--bg:#0f172a;--card:#ffffff;--ink:#0f172a;--muted:#64748b;--line:#e2e8f0;--accent:#2563eb;--ok:#16a34a;--no:#dc2626}
-    *{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,sans-serif;background:#f1f5f9;color:var(--ink)}
-    header{background:var(--bg);color:#fff;padding:16px 24px;display:flex;justify-content:space-between;align-items:center}
-    header h1{margin:0;font-size:18px}.badge-api{background:#1e293b;border:1px solid #334155;padding:6px 12px;border-radius:999px;font-size:12px}
-    main{max-width:1100px;margin:24px auto;padding:0 16px;display:grid;gap:18px}
-    .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px}
-    .kpi{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 16px}
-    .kpi b{display:block;font-size:24px;margin-top:4px}.kpi span{font-size:12px;color:var(--muted);text-transform:uppercase}
-    .card{background:var(--card);border:1px solid var(--line);border-radius:12px;overflow:hidden;box-shadow:0 4px 16px rgba(15,23,42,.04)}
-    .card-h{padding:14px 18px;border-bottom:1px solid var(--line);font-weight:700;display:flex;justify-content:space-between}
-    form{padding:14px 18px;background:#f8fafc;border-bottom:1px solid var(--line);display:flex;flex-wrap:wrap;gap:8px}
-    input,select{padding:9px 11px;border:1px solid #cbd5e1;border-radius:8px;font-size:14px;background:#fff}
-    button{background:var(--accent);color:#fff;border:0;padding:9px 14px;border-radius:8px;font-weight:600;cursor:pointer}
-    button:hover{filter:brightness(.94)}
-    table{width:100%;border-collapse:collapse;font-size:14px}
-    th,td{padding:10px 16px;border-bottom:1px solid var(--line);text-align:left}
-    th{background:#f8fafc;color:var(--muted);font-size:12px;text-transform:uppercase}
-    .tag{padding:3px 9px;border-radius:999px;font-size:12px;font-weight:600}
-    .tag.ok{background:#dcfce7;color:var(--ok)}.tag.no{background:#fee2e2;color:var(--no)}
-    #toast{position:fixed;right:18px;bottom:18px;background:var(--bg);color:#fff;padding:11px 16px;border-radius:10px;opacity:0;transition:.2s}
-    #toast.show{opacity:1}
-  </style>
-</head>
-<body>
-  <header><h1>HotelSuite PMS</h1><div class="badge-api" id="estado">Conectando...</div></header>
-  <main>
-    <section class="kpis">
-      <div class="kpi"><span>Habitaciones</span><b id="kHab">0</b></div>
-      <div class="kpi"><span>Disponibles</span><b id="kDisp">0</b></div>
-      <div class="kpi"><span>Huéspedes</span><b id="kHue">0</b></div>
-      <div class="kpi"><span>Reservas</span><b id="kRes">0</b></div>
-    </section>
-    <section class="card">
-      <div class="card-h">Habitaciones</div>
-      <form id="fHab"><input name="numero" placeholder="Número" required><input name="tipo" placeholder="Tipo" required><input name="precio" type="number" step="0.01" placeholder="Precio" required><button>Agregar</button></form>
-      <table id="tHab"><thead><tr><th>ID</th><th>Número</th><th>Tipo</th><th>Precio</th><th>Estado</th></tr></thead><tbody></tbody></table>
-    </section>
-    <section class="card">
-      <div class="card-h">Huéspedes</div>
-      <form id="fHue"><input name="nombre" placeholder="Nombre" required><input name="apellido" placeholder="Apellido" required><input name="email" type="email" placeholder="Email" required><input name="telefono" placeholder="Teléfono" required><button>Registrar</button></form>
-      <table id="tHue"><thead><tr><th>ID</th><th>Nombre</th><th>Email</th><th>Teléfono</th></tr></thead><tbody></tbody></table>
-    </section>
-    <section class="card">
-      <div class="card-h">Reservas</div>
-      <form id="fRes"><select name="habitacion_id" id="sHab"></select><select name="huesped_id" id="sHue"></select><input name="fecha_entrada" type="date" required><input name="fecha_salida" type="date" required><button>Reservar</button></form>
-      <table id="tRes"><thead><tr><th>ID</th><th>Habitación</th><th>Huésped</th><th>Entrada</th><th>Salida</th><th>Total</th><th>Estado</th></tr></thead><tbody></tbody></table>
-    </section>
-  </main>
-  <div id="toast"></div>
-  <script>
-    const API='./api', toast=m=>{const t=document.getElementById('toast');t.textContent=m;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),2600)};
-    async function load(){
-      try{
-        const [hab,hue,res]=await Promise.all([fetch(API+'/habitaciones.php').then(r=>r.json()),fetch(API+'/huespedes.php').then(r=>r.json()),fetch(API+'/reservas.php').then(r=>r.json())]);
-        kHab.textContent=hab.length; kDisp.textContent=hab.filter(x=>+x.disponible===1).length; kHue.textContent=hue.length; kRes.textContent=res.length;
-        tHab.querySelector('tbody').innerHTML=hab.map(x=>`<tr><td>${x.habitacion_id}</td><td>${x.numero}</td><td>${x.tipo}</td><td>$${Number(x.precio).toFixed(2)}</td><td><span class="tag ${+x.disponible?'ok':'no'}">${+x.disponible?'Disponible':'Ocupada'}</span></td></tr>`).join('');
-        tHue.querySelector('tbody').innerHTML=hue.map(x=>`<tr><td>${x.huesped_id}</td><td>${x.nombre} ${x.apellido}</td><td>${x.email}</td><td>${x.telefono}</td></tr>`).join('');
-        tRes.querySelector('tbody').innerHTML=res.map(x=>`<tr><td>${x.reserva_id}</td><td>${x.habitacion_numero} (${x.tipo})</td><td>${x.huesped}</td><td>${x.fecha_entrada}</td><td>${x.fecha_salida}</td><td>$${Number(x.total).toFixed(2)}</td><td>${x.estado}</td></tr>`).join('');
-        sHab.innerHTML=hab.map(x=>`<option value="${x.habitacion_id}">Hab ${x.numero} - ${x.tipo} ($${x.precio})</option>`).join('');
-        sHue.innerHTML=hue.length?hue.map(x=>`<option value="${x.huesped_id}">${x.nombre} ${x.apellido}</option>`).join(''):'<option value="">Sin huéspedes</option>';
-        estado.textContent='MySQL conectado';
-      }catch{estado.textContent='Error API'}
-    }
-    const post=(u,f,m)=>f.addEventListener('submit',async e=>{e.preventDefault();const r=await fetch(API+u,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(Object.fromEntries(new FormData(f)))});toast(r.ok?m:'Error en registro');if(r.ok){f.reset();load()}});
-    post('/habitaciones.php',fHab,'Habitación agregada');
-    post('/huespedes.php',fHue,'Huésped registrado');
-    fRes.addEventListener('submit',async e=>{e.preventDefault();const r=await fetch(API+'/reservas.php',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(Object.fromEntries(new FormData(fRes)))});const d=await r.json();toast(r.ok?`Reserva creada ($${d.total})`:(d.error||'Error'));if(r.ok){fRes.reset();load()}});
-    load();
-  </script>
-</body>
-</html>
+<!doctype html><html lang="es"><head><meta charset="utf-8"/><meta name="viewport" content="width=device-width,initial-scale=1"/><title>HotelSuite PMS</title><style>
+:root{--sb:#0b1120;--bg:#f4f7fb;--card:#fff;--ink:#0f172a;--muted:#64748b;--line:#e2e8f0;--ac:#0284c7;--ok:#059669;--no:#dc2626;--warn:#d97706}
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,sans-serif;background:var(--bg);color:var(--ink);display:flex;min-height:100vh}
+aside{width:230px;background:var(--sb);color:#e2e8f0;padding:22px 14px;display:flex;flex-direction:column;gap:18px;flex-shrink:0}
+.brand{display:flex;gap:10px;align-items:center;padding:0 6px}.mark{width:36px;height:36px;border-radius:10px;background:linear-gradient(135deg,#38bdf8,#0284c7);display:grid;place-items:center;font-weight:800;color:#fff}
+.nav{display:grid;gap:6px}.nav button{text-align:left;background:0;border:0;color:#94a3b8;padding:10px 12px;border-radius:9px;font-weight:600;cursor:pointer}
+.nav button.active,.nav button:hover{background:rgba(255,255,255,.08);color:#fff}
+.wrap{flex:1;min-width:0}header{background:#fff;border-bottom:1px solid var(--line);padding:14px 24px;display:flex;justify-content:space-between;align-items:center;gap:10px;position:sticky;top:0}
+main{max-width:1180px;margin:0 auto;padding:22px 24px 44px;display:grid;gap:18px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px}
+.kpi,.card{background:var(--card);border:1px solid var(--line);border-radius:14px;box-shadow:0 6px 20px rgba(15,23,42,.04)}
+.kpi{padding:14px 16px}.kpi span{font-size:11px;font-weight:700;color:var(--muted);text-transform:uppercase}.kpi b{display:block;font-size:24px;margin-top:4px}
+.card{overflow:hidden}.ch{padding:14px 20px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;font-weight:700}
+form{padding:14px 20px;background:#f8fafc;border-bottom:1px solid var(--line);display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:9px;align-items:end}
+label{display:block;font-size:11px;font-weight:700;color:var(--muted);margin-bottom:3px}
+input,select{width:100%;padding:9px 11px;border:1px solid #cbd5e1;border-radius:8px;background:#fff}
+button{border:0;border-radius:8px;padding:9px 13px;font-weight:650;cursor:pointer;background:var(--ac);color:#fff}
+.sm{padding:5px 9px;font-size:12px;background:#f1f5f9;color:var(--ink);border:1px solid var(--line)}.del{background:#fee2e2;color:var(--no);border:0}
+.tw{overflow-x:auto}table{width:100%;border-collapse:collapse;font-size:13px}
+th,td{padding:11px 18px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap}
+th{background:#f8fafc;color:var(--muted);font-size:11px;text-transform:uppercase}
+.tag{padding:3px 9px;border-radius:999px;font-size:12px;font-weight:700}.ok{background:#d1fae5;color:var(--ok)}.no{background:#fee2e2;color:var(--no)}.warn{background:#fef3c7;color:var(--warn)}
+.empty{text-align:center;color:var(--muted);padding:26px!important;white-space:normal!important}.hide{display:none}
+#toast{position:fixed;right:18px;bottom:18px;background:var(--sb);color:#fff;padding:11px 15px;border-radius:10px;opacity:0;transition:.2s}#toast.show{opacity:1}
+</style></head><body>
+<aside><div class="brand"><div class="mark">HS</div><div><b>HotelSuite PMS</b><div style="font-size:11px;color:#94a3b8">Recepción</div></div></div>
+<div class="nav"><button class="active" data-v="all">Panel General</button><button data-v="hab">Habitaciones</button><button data-v="hue">Huéspedes</button><button data-v="res">Reservas</button></div>
+<div style="margin-top:auto;font-size:12px;color:#94a3b8" id="st">Conectando...</div></aside>
+<div class="wrap"><header><div><h1 style="margin:0;font-size:18px">Gestión Hotelera</h1><small style="color:var(--muted)">MySQL + PHP PDO</small></div>
+<div style="display:flex;gap:8px"><input id="q" placeholder="Buscar..." style="width:200px"><button class="sm" id="sync" type="button">Actualizar</button></div></header>
+<main>
+<section class="kpis"><div class="kpi"><span>Habitaciones</span><b id="kH">0</b></div><div class="kpi"><span>Disponibles</span><b id="kD">0</b></div><div class="kpi"><span>Huéspedes</span><b id="kU">0</b></div><div class="kpi"><span>Ingresos</span><b id="kI">$0.00</b></div></section>
+<section class="card" data-s="hab"><div class="ch"><span>Habitaciones</span><small id="cH">0</small></div>
+<form id="fH"><div><label>Número</label><input name="numero" required></div><div><label>Tipo</label><select name="tipo"><option>Simple</option><option>Doble</option><option>Matrimonial</option><option>Suite</option></select></div><div><label>Precio</label><input name="precio" type="number" step="0.01" required></div><button type="submit">+ Agregar</button></form>
+<div class="tw"><table id="tH"><thead><tr><th>ID</th><th>Número</th><th>Tipo</th><th>Precio</th><th>Estado</th><th>Acciones</th></tr></thead><tbody></tbody></table></div></section>
+<section class="card" data-s="hue"><div class="ch"><span>Huéspedes</span><small id="cU">0</small></div>
+<form id="fU"><div><label>Nombre</label><input name="nombre" required></div><div><label>Apellido</label><input name="apellido" required></div><div><label>Email</label><input name="email" type="email" required></div><div><label>Teléfono</label><input name="telefono" required></div><button type="submit">+ Registrar</button></form>
+<div class="tw"><table id="tU"><thead><tr><th>ID</th><th>Nombre</th><th>Email</th><th>Teléfono</th><th>Acciones</th></tr></thead><tbody></tbody></table></div></section>
+<section class="card" data-s="res"><div class="ch"><span>Reservas</span><small id="cR">0</small></div>
+<form id="fR"><div><label>Habitación</label><select name="habitacion_id" id="sH" required></select></div><div><label>Huésped</label><select name="huesped_id" id="sU" required></select></div><div><label>Entrada</label><input name="fecha_entrada" id="d1" type="date" required></div><div><label>Salida</label><input name="fecha_salida" id="d2" type="date" required></div><button type="submit">Reservar</button><div id="prev" style="grid-column:1/-1;font-size:12px;color:var(--muted)">Elige habitación y fechas para estimar el total.</div></form>
+<div class="tw"><table id="tR"><thead><tr><th>ID</th><th>Habitación</th><th>Huésped</th><th>Entrada</th><th>Salida</th><th>Total</th><th>Estado</th><th>Acciones</th></tr></thead><tbody></tbody></table></div></section>
+</main></div><div id="toast"></div>
+<script>
+const API='./api', m=v=>'$'+Number(v||0).toFixed(2); let C={h:[],u:[],r:[]};
+const toast=t=>{toast.el=document.getElementById('toast');toast.el.textContent=t;toast.el.classList.add('show');clearTimeout(toast.t);toast.t=setTimeout(()=>toast.el.classList.remove('show'),2600)};
+const est=()=>{const h=C.h.find(x=>String(x.habitacion_id)===sH.value);const a=new Date(d1.value),b=new Date(d2.value);prev.textContent=(h&&d1.value&&d2.value&&b>a)?`Estimado: ${Math.max(1,Math.round((b-a)/864e5))} noche(s) = ${m(Math.max(1,Math.round((b-a)/864e5))*h.precio)}`:'Elige habitación y fechas para estimar el total.'};
+function render(){const f=q.value.trim().toLowerCase();
+const h=C.h.filter(x=>!f||`${x.numero} ${x.tipo}`.toLowerCase().includes(f)),u=C.u.filter(x=>!f||`${x.nombre} ${x.apellido} ${x.email}`.toLowerCase().includes(f)),r=C.r.filter(x=>!f||`${x.habitacion_numero} ${x.huesped} ${x.estado}`.toLowerCase().includes(f));
+kH.textContent=C.h.length;kD.textContent=C.h.filter(x=>+x.disponible===1).length;kU.textContent=C.u.length;kI.textContent=m(C.r.filter(x=>x.estado!=='cancelada').reduce((s,x)=>s+Number(x.total||0),0));
+cH.textContent=h.length;cU.textContent=u.length;cR.textContent=r.length;
+tH.querySelector('tbody').innerHTML=h.length?h.map(x=>`<tr><td>#${x.habitacion_id}</td><td><b>${x.numero}</b></td><td>${x.tipo}</td><td>${m(x.precio)}</td><td><span class="tag ${+x.disponible?'ok':'no'}">${+x.disponible?'Disponible':'Ocupada'}</span></td><td><button class="sm" onclick="tog(${x.habitacion_id},'${x.numero}','${x.tipo}',${x.precio},${+x.disponible?0:1})">${+x.disponible?'Bloquear':'Liberar'}</button> <button class="sm del" onclick="del('habitaciones',${x.habitacion_id})">Borrar</button></td></tr>`).join(''):'<tr><td colspan="6" class="empty">Sin habitaciones. Agrega la primera arriba.</td></tr>';
+tU.querySelector('tbody').innerHTML=u.length?u.map(x=>`<tr><td>#${x.huesped_id}</td><td><b>${x.nombre} ${x.apellido}</b></td><td>${x.email}</td><td>${x.telefono}</td><td><button class="sm del" onclick="del('huespedes',${x.huesped_id})">Borrar</button></td></tr>`).join(''):'<tr><td colspan="5" class="empty">Sin huéspedes registrados.</td></tr>';
+tR.querySelector('tbody').innerHTML=r.length?r.map(x=>`<tr><td>#${x.reserva_id}</td><td>Hab. <b>${x.habitacion_numero}</b></td><td>${x.huesped}</td><td>${x.fecha_entrada}</td><td>${x.fecha_salida}</td><td><b>${m(x.total)}</b></td><td><span class="tag ${x.estado==='confirmada'?'warn':x.estado==='finalizada'?'ok':'no'}">${x.estado}</span></td><td>${x.estado==='confirmada'?`<button class="sm" onclick="res(${x.reserva_id},'finalizada')">Check-out</button> <button class="sm del" onclick="res(${x.reserva_id},'cancelada')">Cancelar</button>`:'—'}</td></tr>`).join(''):'<tr><td colspan="8" class="empty">Sin reservas registradas.</td></tr>';
+sH.innerHTML=C.h.length?C.h.map(x=>`<option value="${x.habitacion_id}">Hab ${x.numero} (${m(x.precio)})</option>`).join(''):'<option value="">Crea habitación</option>';
+sU.innerHTML=C.u.length?C.u.map(x=>`<option value="${x.huesped_id}">${x.nombre} ${x.apellido}</option>`).join(''):'<option value="">Crea huésped</option>';est();}
+async function load(){try{const[h,u,r]=await Promise.all([fetch(API+'/habitaciones.php').then(x=>x.json()),fetch(API+'/huespedes.php').then(x=>x.json()),fetch(API+'/reservas.php').then(x=>x.json())]);C={h,u,r};st.textContent='● MySQL conectado';render()}catch{st.textContent='● Sin conexión'}}
+async function tog(habitacion_id,numero,tipo,precio,disponible){await fetch(API+'/habitaciones.php',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({habitacion_id,numero,tipo,precio,disponible})});toast('Estado actualizado');load()}
+async function del(ep,id){const r=await fetch(`${API}/${ep}.php?id=${id}`,{method:'DELETE'});toast(r.ok?'Eliminado':'En uso por reserva');load()}
+async function res(reserva_id,estado){await fetch(API+'/reservas.php',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({reserva_id,estado})});toast('Reserva '+estado);load()}
+document.querySelectorAll('.nav button').forEach(b=>b.onclick=()=>{document.querySelectorAll('.nav button').forEach(x=>x.classList.remove('active'));b.classList.add('active');document.querySelectorAll('[data-s]').forEach(s=>s.classList.toggle('hide',b.dataset.v!=='all'&&s.dataset.s!==b.dataset.v))});
+q.oninput=render;sync.onclick=load;sH.onchange=d1.onchange=d2.onchange=est;
+fH.onsubmit=async e=>{e.preventDefault();const r=await fetch(API+'/habitaciones.php',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(Object.fromEntries(new FormData(fH)))});toast(r.ok?'Habitación creada':'Error');if(r.ok){fH.reset();load()}};
+fU.onsubmit=async e=>{e.preventDefault();const r=await fetch(API+'/huespedes.php',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(Object.fromEntries(new FormData(fU)))});toast(r.ok?'Huésped registrado':'Error');if(r.ok){fU.reset();load()}};
+fR.onsubmit=async e=>{e.preventDefault();const r=await fetch(API+'/reservas.php',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(Object.fromEntries(new FormData(fR)))});const d=await r.json();toast(r.ok?'Reserva creada':'Error: '+(d.error||''));if(r.ok){fR.reset();load()}};
+load();
+</script></body></html>
