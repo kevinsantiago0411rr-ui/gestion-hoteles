@@ -25,13 +25,24 @@ try {
         exit;
     }
     if ($m === 'DELETE') {
+        $id = (int)($_GET['id'] ?? 0);
+        $pdo->beginTransaction();
+        $habs = $pdo->prepare('SELECT habitacion_id FROM Reservas WHERE huesped_id=:id AND estado="confirmada"');
+        $habs->execute([':id' => $id]);
+        $ids = $habs->fetchAll(PDO::FETCH_COLUMN);
+        $pdo->prepare('DELETE FROM Reservas WHERE huesped_id=:id')->execute([':id' => $id]);
+        foreach ($ids as $habId) {
+            $pdo->prepare('UPDATE Habitaciones SET disponible=1 WHERE habitacion_id=:hab')->execute([':hab' => (int)$habId]);
+        }
         $stmt = $pdo->prepare('DELETE FROM Huespedes WHERE huesped_id=:id');
-        $stmt->execute([':id' => (int)($_GET['id'] ?? 0)]);
+        $stmt->execute([':id' => $id]);
+        $pdo->commit();
         echo json_encode(['eliminado' => $stmt->rowCount() > 0]);
         exit;
     }
     http_response_code(405);
 } catch (Throwable $e) {
+    if (isset($pdo) && $pdo->inTransaction()) { $pdo->rollBack(); }
     http_response_code(500);
     echo json_encode(['error' => $e->getMessage()]);
 }
