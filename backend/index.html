@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <title>Gestión de Hoteles - Localhost</title>
+  <style>
+    body { font-family: system-ui, sans-serif; max-width: 960px; margin: 2rem auto; padding: 0 1rem; }
+    section { border: 1px solid #ddd; padding: 1rem; margin-bottom: 1.5rem; border-radius: 8px; }
+    input, select, button { margin: .25rem; padding: .4rem .6rem; }
+    table { width: 100%; border-collapse: collapse; margin-top: .5rem; }
+    th, td { border: 1px solid #e5e5e5; padding: .45rem; text-align: left; }
+    #msg { padding: .6rem; background: #f4f6f8; border-radius: 6px; margin-bottom: 1rem; }
+  </style>
+</head>
+<body>
+  <h1>Sistema de Gestión de Hoteles</h1>
+  <div id="msg">Conectando con la API...</div>
+
+  <section>
+    <h2>Habitaciones</h2>
+    <form id="formHab">
+      <input name="numero" placeholder="Número (ej. 301)" required />
+      <input name="tipo" placeholder="Tipo (ej. Suite)" required />
+      <input name="precio" type="number" step="0.01" placeholder="Precio" required />
+      <button type="submit">Agregar</button>
+    </form>
+    <table id="tblHab"><thead><tr><th>ID</th><th>Número</th><th>Tipo</th><th>Precio</th><th>Disponible</th></tr></thead><tbody></tbody></table>
+  </section>
+
+  <section>
+    <h2>Huéspedes</h2>
+    <form id="formHue">
+      <input name="nombre" placeholder="Nombre" required />
+      <input name="apellido" placeholder="Apellido" required />
+      <input name="email" type="email" placeholder="Email" required />
+      <input name="telefono" placeholder="Teléfono" required />
+      <button type="submit">Registrar</button>
+    </form>
+    <table id="tblHue"><thead><tr><th>ID</th><th>Nombre</th><th>Email</th><th>Teléfono</th></tr></thead><tbody></tbody></table>
+  </section>
+
+  <section>
+    <h2>Reservas</h2>
+    <form id="formRes">
+      <select name="habitacion_id" id="selHab"></select>
+      <select name="huesped_id" id="selHue"></select>
+      <input name="fecha_entrada" type="date" required />
+      <input name="fecha_salida" type="date" required />
+      <button type="submit">Reservar</button>
+    </form>
+    <table id="tblRes"><thead><tr><th>ID</th><th>Habitación</th><th>Huésped</th><th>Entrada</th><th>Salida</th><th>Total</th><th>Estado</th></tr></thead><tbody></tbody></table>
+  </section>
+
+  <script>
+    const API = './api';
+    const msg = (t) => document.getElementById('msg').textContent = t;
+
+    async function cargarTodo() {
+      try {
+        const [habs, hues, ress] = await Promise.all([
+          fetch(`${API}/habitaciones.php`).then(r => r.json()),
+          fetch(`${API}/huespedes.php`).then(r => r.json()),
+          fetch(`${API}/reservas.php`).then(r => r.json()),
+        ]);
+
+        document.querySelector('#tblHab tbody').innerHTML = habs.map(h =>
+          `<tr><td>${h.habitacion_id}</td><td>${h.numero}</td><td>${h.tipo}</td><td>$${h.precio}</td><td>${h.disponible ? 'Sí' : 'No'}</td></tr>`
+        ).join('');
+
+        document.querySelector('#tblHue tbody').innerHTML = hues.map(u =>
+          `<tr><td>${u.huesped_id}</td><td>${u.nombre} ${u.apellido}</td><td>${u.email}</td><td>${u.telefono}</td></tr>`
+        ).join('');
+
+        document.querySelector('#tblRes tbody').innerHTML = ress.map(r =>
+          `<tr><td>${r.reserva_id}</td><td>${r.habitacion_numero} (${r.tipo})</td><td>${r.huesped}</td><td>${r.fecha_entrada}</td><td>${r.fecha_salida}</td><td>$${r.total}</td><td>${r.estado}</td></tr>`
+        ).join('');
+
+        document.getElementById('selHab').innerHTML = habs.map(h =>
+          `<option value="${h.habitacion_id}">Hab ${h.numero} - ${h.tipo} ($${h.precio})</option>`
+        ).join('');
+
+        document.getElementById('selHue').innerHTML = hues.map(u =>
+          `<option value="${u.huesped_id}">${u.nombre} ${u.apellido}</option>`
+        ).join('');
+
+        msg('Datos cargados desde MySQL.');
+      } catch (err) {
+        msg('Error al consultar la API. Revisa Apache y MySQL en MAMP.');
+      }
+    }
+
+    document.getElementById('formHab').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const body = Object.fromEntries(new FormData(e.target));
+      const res = await fetch(`${API}/habitaciones.php`, { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify(body) });
+      msg(res.ok ? 'Habitación creada.' : 'Error al crear habitación.');
+      e.target.reset(); cargarTodo();
+    });
+
+    document.getElementById('formHue').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const body = Object.fromEntries(new FormData(e.target));
+      const res = await fetch(`${API}/huespedes.php`, { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify(body) });
+      msg(res.ok ? 'Huésped registrado.' : 'Error al registrar huésped.');
+      e.target.reset(); cargarTodo();
+    });
+
+    document.getElementById('formRes').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const body = Object.fromEntries(new FormData(e.target));
+      const res = await fetch(`${API}/reservas.php`, { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify(body) });
+      const data = await res.json();
+      msg(res.ok ? `Reserva creada. Total: $${data.total}` : (data.error || 'Error al reservar.'));
+      cargarTodo();
+    });
+
+    cargarTodo();
+  </script>
+</body>
+</html>
